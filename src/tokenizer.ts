@@ -20,7 +20,7 @@ const TLDS =
 const URL_PATTERN =
   `(?:https?://|www\\.)${NON_SPACE}+` +
   `|(?<![a-z0-9.-])(?:[a-z0-9-]+\\.)+${TLDS}(?![a-z0-9-])(?:/${NON_SPACE}*)?`;
-const TOKEN_SOURCE = `(${URL_PATTERN})|([£$€])|([a-z0-9]+)`;
+export const TOKEN_SOURCE = `(${URL_PATTERN})|([£$€])|([a-z0-9]+)`;
 const DIGITS_RE = /^[0-9]+$/;
 
 /** Extracts the bare host (no scheme, no www., no path) from a lowercased URL match. */

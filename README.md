@@ -82,6 +82,7 @@ npm test             # vitest run
 | `tests/scorer.test.ts` | real held-out spam and ham messages from the dataset classify correctly with the shipped model, confidence, sigmoid stability |
 | `tests/parity.test.ts` | 100 held-out messages: TypeScript tokens, probabilities and decisions match scikit-learn |
 | `tests/signals.test.ts` | a message with a shortened URL and urgency words surfaces both signals, plus prize/money, premium numbers, account lures, sender checks and summary wording |
+| `tests/evidence.test.ts` | token spans match the tokenizer, evidence marks point at the right characters, the suspicion trace starts at the model prior and ends at the full-message score |
 
 All tests load `docs/model.json`, the same file the web page uses.
 
@@ -105,6 +106,7 @@ train.py                 one-time training + export (Python, scikit-learn)
 src/tokenizer.ts         tokenizer, mirrored from train.py
 src/model.ts             model loading, TF-IDF vectoriser, sigmoid scorer
 src/signals.ts           pattern-based warning signs + plain-English explanation
+src/evidence.ts          suspicion trace and evidence marks for the lie-detector page (display only)
 src/main.ts              browser UI
 docs/                    static site (GitHub Pages): index.html, style.css, app.js, model.json, metrics.json
 tests/                   vitest suites + parity fixture
