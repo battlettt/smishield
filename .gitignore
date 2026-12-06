@@ -5,8 +5,13 @@ data/
 __pycache__/
 *.pyc
 
-# Node
+# Node & build outputs
 node_modules/
+dist/
+
+# Swift build artifacts
+apple/.build/
+apple/.swiftpm/
 
 # OS / editor
 .DS_Store

@@ -1,14 +1,44 @@
 {
   "name": "smishield",
   "version": "1.0.0",
-  "description": "In-browser SMS smishing/spam detector: TF-IDF + logistic regression trained on the SMS Spam Collection, scored in pure TypeScript.",
-  "private": true,
+  "description": "Offline SMS smishing and spam detector: TF-IDF + logistic regression for CLI, Node/TypeScript library, Apple Swift/iOS/macOS, and browser.",
   "type": "module",
+  "main": "./dist/api.js",
+  "types": "./dist/api.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/api.d.ts",
+      "import": "./dist/api.js"
+    },
+    "./model.json": "./docs/model.json"
+  },
+  "bin": {
+    "smishield": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "docs/model.json",
+    "docs/metrics.json",
+    "README.md"
+  ],
+  "keywords": [
+    "sms",
+    "smishing",
+    "phishing",
+    "spam",
+    "tfidf",
+    "logistic-regression",
+    "offline",
+    "cli"
+  ],
   "scripts": {
     "test": "vitest run",
+    "test:swift": "./apple/test.sh",
     "typecheck": "tsc --noEmit",
     "bundle": "esbuild src/main.ts --bundle --format=iife --target=es2020 --minify --sourcemap --outfile=docs/app.js",
-    "build": "npm run typecheck && npm run bundle",
+    "build:node": "esbuild src/api.ts --bundle --format=esm --platform=node --target=node18 --outfile=dist/api.js && esbuild src/cli.ts --bundle --format=esm --platform=node --target=node18 --banner:js=\"#!/usr/bin/env node\" --outfile=dist/cli.js && chmod +x dist/cli.js && tsc -p tsconfig.build.json",
+    "build": "npm run typecheck && npm run bundle && npm run build:node",
+    "prepare": "npm run build",
     "serve": "python3 -m http.server 8000 --directory docs"
   },
   "devDependencies": {
