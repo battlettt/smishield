@@ -13,7 +13,7 @@ describe("programmatic Node/TypeScript API (src/api.ts)", () => {
     const m2 = loadModel();
     expect(m1).toBe(m2);
     expect(m1.raw.vocabulary.length).toBe(3000);
-    expect(defaultModelPath()).toMatch(/docs\/model\.json$/);
+    expect(defaultModelPath()).toMatch(/docs[\\/]model\.json$/);
   });
 
   it("loads a model from an explicit file path, URL, or parsed object", () => {

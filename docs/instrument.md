@@ -4,7 +4,9 @@ Smishield is a portable polygraph that scores the words in a text message. It do
 
 ## What you see
 
-The first screen is the open case: paper bed, three pens, channel deck, gain dial, knobs, lamp, and a phone wired in. A message is already going through. The paper keeps the record. Scroll it and tap a spike to see the word and the jump on each pen.
+The first screen is the open case: paper bed, three pens, engraved panels, knobs, meter, and a phone wired in. A message is already going through. The phone screen is the input. Read, Interrogate, and Beat it switch on the instrument. Notes, case files, and calibration sit in a drawer. The paper keeps the record. Scroll it and tap a spike to see the word and the jump on each pen.
+
+The threshold, paper speed, and gain knobs turn by drag or by keyboard. Beat it requires a remaining call to action: a number, a link, or a reply request.
 
 The three pens are real groups of model features:
 
@@ -38,6 +40,7 @@ TypeScript (`src/normalize.ts`), Python (`train.py`), and Swift (`SmishieldNorma
 - English only.
 - A legitimate call is not proof a message is safe.
 - After the normaliser, spacing recall is 0.9195 and leetspeak recall is 0.9262 on the held-out spam (`docs/robustness.json`). Short leet forms and some two-letter splits still work.
+- Leetspeak written into ordinary messages raises false alarms from 3 to 25 of 966 held-out ham texts (`docs/robustness.json`).
 - Link rewrites did not drop recall on this 2012 set, because most spam here is caught by wording and numbers.
 
 ## Offline
