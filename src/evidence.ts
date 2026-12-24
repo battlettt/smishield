@@ -22,11 +22,12 @@ export interface TokenSpan {
 }
 
 /** Same tokens as tokenize(), in the same order, with their character spans.
- *  Spans index into normalizeInput(text), which is the string the model reads. */
-export function tokenSpans(text: string): TokenSpan[] {
+ *  Spans index into normalizeInput(text) (or raw lowercased text when normalize=false). */
+export function tokenSpans(text: string, normalize = true): TokenSpan[] {
   const spans: TokenSpan[] = [];
+  const prepared = normalize ? normalizeInput(text) : text.toLowerCase();
   const re = new RegExp(TOKEN_SOURCE, "g");
-  for (const m of normalizeInput(text).matchAll(re)) {
+  for (const m of prepared.matchAll(re)) {
     const [whole, url, currency, word] = m;
     const start = m.index ?? 0;
     const end = start + whole.length;

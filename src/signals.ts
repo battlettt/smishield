@@ -106,11 +106,11 @@ export function senderSignal(sender: string): Signal | null {
 }
 
 /** Pattern-based warning signs, independent of the statistical model. */
-export function detectSignals(text: string, sender = ""): Signal[] {
-  const lower = normalizeInput(text);
+export function detectSignals(text: string, sender = "", normalize = true): Signal[] {
+  const lower = normalize ? normalizeInput(text) : text.toLowerCase();
   const signals: Signal[] = [];
 
-  const urls = findUrls(text);
+  const urls = findUrls(text, normalize);
   const short = urls.filter((u) => u.shortened);
   if (short.length > 0) {
     signals.push({
@@ -210,9 +210,9 @@ function joinNatural(parts: string[]): string {
 }
 
 /** Scores a message and explains the verdict in plain English. */
-export function explain(model: Model, text: string, sender = ""): Explanation {
-  const s = score(model, text);
-  const signals = detectSignals(text, sender);
+export function explain(model: Model, text: string, sender = "", normalize = true): Explanation {
+  const s = score(model, text, normalize);
+  const signals = detectSignals(text, sender, normalize);
   const spamTerms = s.contributions.filter((c) => c.contribution > 0).slice(0, 5);
   const hamTerms = s.contributions.filter((c) => c.contribution < 0).slice(0, 5);
   const pct = formatConfidence(s.confidence);

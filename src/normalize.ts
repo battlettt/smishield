@@ -101,3 +101,59 @@ export function normalizeInput(text: string): string {
 export function wasNormalized(text: string): boolean {
   return normalizeInput(text) !== text.toLowerCase();
 }
+
+const DISGUISE_LOOKALIKE: Record<string, string> = {
+  a: "\u0430", // Cyrillic a
+  e: "\u0435", // Cyrillic e
+  o: "\u043E", // Cyrillic o
+  p: "\u0440", // Cyrillic p
+  c: "\u0441", // Cyrillic c
+  i: "\u0456", // Ukrainian i
+  s: "\u0455", // Cyrillic s
+  A: "\u0410",
+  E: "\u0415",
+  O: "\u041E",
+  P: "\u0420",
+  C: "\u0421",
+};
+
+/**
+ * Disguises a message using Cyrillic look-alike letters and zero-width spaces
+ * (matching python/robustness.py evasions). To human eyes the text still reads
+ * normally, while an un-normalised tokenizer misses the disguised tokens and
+ * normalizeInput() restores them completely.
+ */
+export function disguiseMessage(text: string): string {
+  // Replace look-alike Latin letters with Cyrillic homoglyphs and insert
+  // zero-width spaces inside long digit runs and key words so plain tokenisation
+  // fails to recognise both vocabulary words and __longnum__ tokens.
+  const ZW = "\u200B";
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    const mapped = DISGUISE_LOOKALIKE[ch] ?? ch;
+    out += mapped;
+    const next = text[i + 1];
+    if (next !== undefined && /[a-zA-Z0-9]/.test(ch) && /[a-zA-Z0-9]/.test(next)) {
+      // Insert zero-width space between pairs of digits/letters so every token
+      // splits under plain tokenisation while remaining visually identical.
+      if (/[0-9]/.test(ch) && /[0-9]/.test(next)) {
+        out += ZW;
+      } else if (i % 2 === 0 && mapped === ch) {
+        out += ZW;
+      }
+    }
+  }
+  return out;
+}
+
+/** Counts invisible zero-width characters and Cyrillic/Greek homoglyphs in text. */
+export function countDisguiseChars(text: string): { zeroWidth: number; lookalikes: number } {
+  const zeroWidth = (text.match(ZERO_WIDTH) ?? []).length;
+  let lookalikes = 0;
+  for (const ch of text) {
+    const code = ch.charCodeAt(0);
+    if ((code >= 0xff01 && code <= 0xff5e) || LOOKALIKE[ch] !== undefined) lookalikes += 1;
+  }
+  return { zeroWidth, lookalikes };
+}

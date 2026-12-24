@@ -62,8 +62,9 @@ export function loadModel(json: unknown): Model {
   return { raw: m, index };
 }
 
-function gramsFor(model: Model, text: string): string[] {
-  const toks = tokenize(text).map((t) => canonicalizeToken(t, model.index));
+function gramsFor(model: Model, text: string, normalize = true): string[] {
+  const raw = tokenize(text, normalize);
+  const toks = normalize ? raw.map((t) => canonicalizeToken(t, model.index)) : raw;
   const grams = [...toks];
   for (let i = 0; i + 1 < toks.length; i++) grams.push(`${toks[i]} ${toks[i + 1]}`);
   return grams;
@@ -72,9 +73,9 @@ function gramsFor(model: Model, text: string): string[] {
 /** TF-IDF vectorisation identical to sklearn's TfidfVectorizer.transform for this config
  *  on clean text. Unknown leetspeak tokens are mapped onto vocabulary terms when the
  *  decoded form is in the model. */
-export function vectorize(model: Model, text: string): SparseVector {
+export function vectorize(model: Model, text: string, normalize = true): SparseVector {
   const counts = new Map<number, number>();
-  for (const gram of gramsFor(model, text)) {
+  for (const gram of gramsFor(model, text, normalize)) {
     const i = model.index.get(gram);
     if (i !== undefined) counts.set(i, (counts.get(i) ?? 0) + 1);
   }
@@ -98,8 +99,8 @@ export function sigmoid(z: number): number {
 }
 
 /** Scores a message with the same decision rule as training: spam iff P(spam) >= threshold. */
-export function score(model: Model, text: string): Score {
-  const vec = vectorize(model, text);
+export function score(model: Model, text: string, normalize = true): Score {
+  const vec = vectorize(model, text, normalize);
   const { coef, intercept, vocabulary, threshold } = model.raw;
   let logit = intercept;
   const contributions: FeatureContribution[] = [];

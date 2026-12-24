@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'sha256-linBl9n0QffVgRdk58Oxi/Ppy33QcSDjier3r0+5d2k=' 'sha256-zRYSTbOt0rXmiHsXy73T0SWn7/utw0A/bnHHtuf+JgI=' 'sha256-dCP3felJ6IfJQYJegHMWeIiwVUfiu8QiymfjlnmekfA='; font-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#2b261e">
-  <title>Smishield: a polygraph that scores words in a text</title>
-  <meta name="description" content="A portable polygraph reads a text message word by word. Each pen is a real group of model signals. It scores words, not honesty.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#244941">
+  <title>Smishield: a portable polygraph that scores words in a text</title>
+  <meta name="description" content="A 1960s field polygraph reads a text message word by word using an on-device logistic regression model. Each pen is a real group of model features. It scores words, not honesty.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="favicon.svg">
@@ -18,146 +18,236 @@
 <body>
   <a class="skip" href="#message">Skip to the message</a>
 
-  <section class="instrument" aria-labelledby="machine-heading">
-    <header class="plate-line">
-      <p class="wordmark">Smishield</p>
-      <p class="caption">This machine scores the words in a text. Watch the pens, or tap a spike on the paper. It scores words, not honesty.</p>
+  <main class="instrument" aria-labelledby="machine-heading">
+    <h1 id="machine-heading" class="visually-hidden">Smishield portable word polygraph</h1>
+
+    <!-- Full-bleed 3D benchtop stage -->
+    <div class="stage" id="stage">
+      <canvas id="machine" width="1440" height="900" aria-label="1960s field polygraph in an open leather case with scrolling chart paper, three ink pens, lit verdict meter, insertable normaliser filter cartridge, knobs, mode keys, and a wired phone"></canvas>
+
+      <!-- Real text field shown ONLY while editing the phone screen -->
+      <div id="phone-editor" class="phone-editor" data-open="false">
+        <div class="phone-editor-head">
+          <span class="phone-editor-label">Edit SMS on phone</span>
+          <button type="button" class="editor-btn editor-cancel" id="edit-cancel">Done</button>
+        </div>
+        <textarea id="message" class="phone-textarea" spellcheck="false" aria-label="Text message on the wired phone"></textarea>
+        <div class="phone-editor-foot">
+          <button type="button" class="editor-btn editor-feed" id="edit-feed">Feed to polygraph</button>
+        </div>
+      </div>
+      <input id="sender" type="hidden" value="">
+
+      <!-- Hover / tap spike inspection popover on the 3D chart paper -->
+      <div id="spike-tip" class="spike-tip" role="status" hidden></div>
+
+      <!-- No-WebGL fallback instrument -->
+      <div id="machine-fallback" class="machine-fallback" hidden>
+        <div class="fallback-head">
+          <p class="fallback-title">WebGL unavailable. Operating Smishield in 2D chart mode.</p>
+          <p class="fallback-meter">Verdict meter: <strong id="fb-meter">--</strong></p>
+        </div>
+        <label class="fallback-label" for="fb-message">Text message input</label>
+        <textarea id="fb-message" class="fallback-input" rows="3" spellcheck="false"></textarea>
+        <div class="fallback-paper-wrap">
+          <canvas id="paper-fallback" width="1200" height="140" aria-label="2D chart paper trace"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Riveted Maker's Plate in top-left corner, always legible on first screen -->
+    <aside class="plate-mount" aria-label="Maker's plate">
+      <span class="rivet rivet-tl" aria-hidden="true"></span>
+      <span class="rivet rivet-tr" aria-hidden="true"></span>
+      <span class="rivet rivet-bl" aria-hidden="true"></span>
+      <span class="rivet rivet-br" aria-hidden="true"></span>
+      <slowly-plate
+        project="Smishield"
+        mark="Exhibit D"
+        proof="F1 0.9625, recall 0.9463 on 1,115 texts"
+        source="https://github.com/battlettt/smishield"
+        rev="2026-12-24">
+      </slowly-plate>
+    </aside>
+
+    <!-- Minimal top-right 5-second legend -->
+    <header class="bench-head">
+      <div class="bench-title-row">
+        <span class="wordmark">SMISHIELD 64-D</span>
+        <slowly-tag kind="live"></slowly-tag>
+      </div>
+      <p class="caption">On-device SMS polygraph: scores words, not honesty. Tap the phone to type, press Feed, or click a spike on the chart. Then try to fool it.</p>
     </header>
 
-    <div class="stage">
-      <h1 id="machine-heading" class="visually-hidden">The polygraph</h1>
-      <canvas id="machine" width="1280" height="720" aria-label="Polygraph case with chart paper, pens, knobs and a wired phone"></canvas>
-      <div id="machine-fallback" class="machine-fallback" hidden>
-        <p>WebGL is off. The paper below is the same record.</p>
-      </div>
-      <textarea id="message" class="phone-screen" spellcheck="false" aria-label="Message on the phone"></textarea>
-      <input id="sender" type="hidden" value="">
-    </div>
+    <!-- Bottom tactile control dock (mirrors physical keys, cartridge, and games) -->
+    <section class="dock" aria-label="Instrument controls">
+      <div class="dock-row dock-primary">
+        <div class="mode-group" role="tablist" aria-label="Instrument mode">
+          <button type="button" class="btn-key" id="mode-read" role="tab" aria-selected="true">Read</button>
+          <button type="button" class="btn-key" id="mode-interro" role="tab" aria-selected="false">Interrogate</button>
+          <button type="button" class="btn-key" id="mode-beat" role="tab" aria-selected="false">Beat it</button>
+          <button type="button" class="btn-key btn-quiet" id="open-drawer">Notes</button>
+        </div>
 
-    <div class="mode-bar" role="tablist" aria-label="Instrument mode">
-      <button type="button" class="key" id="mode-read" role="tab" aria-selected="true">Read</button>
-      <button type="button" class="key" id="mode-interro" role="tab" aria-selected="false">Interrogate</button>
-      <button type="button" class="key" id="mode-beat" role="tab" aria-selected="false">Beat it</button>
-      <button type="button" class="key key-quiet" id="open-drawer">Notes</button>
-    </div>
+        <div class="action-group">
+          <button type="button" class="btn-feed" id="btn-feed">Feed message</button>
+          <button type="button" class="btn-cartridge" id="btn-cartridge" aria-pressed="true" title="Slot the input normaliser cartridge in or pull it out">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span id="cartridge-label">Filter: IN</span>
+          </button>
+          <button type="button" class="btn-key btn-quiet" id="btn-edit-phone">Edit text</button>
+        </div>
 
-    <div class="play" id="play-read">
-      <p class="readout">P(spam) <span id="readout">--</span> <slowly-tag kind="live"></slowly-tag></p>
-      <p class="legend"><span class="swatch wording"></span>Wording <span class="swatch links"></span>Links <span class="swatch pairs"></span>Pairs</p>
-    </div>
-    <div class="play" id="play-interro" hidden>
-      <p id="interro-status" class="status">Message 1 of 10. Your call first.</p>
-      <div class="call-row">
-        <button type="button" class="key" id="call-ham">I call legitimate</button>
-        <button type="button" class="key" id="call-spam">I call spam</button>
+        <div class="readout-group">
+          <span class="meter-pill">P(spam) <strong id="readout">--</strong></span>
+          <div class="paper-nav" id="paper-nav" hidden>
+            <button type="button" class="btn-mini" id="paper-prev" aria-label="Scroll chart paper left">&lt;</button>
+            <span class="paper-range" id="paper-range"></span>
+            <button type="button" class="btn-mini" id="paper-next" aria-label="Scroll chart paper right">&gt;</button>
+          </div>
+          <div class="break-wrap">
+            <slowly-break primary>Disguise scam</slowly-break>
+          </div>
+        </div>
       </div>
-      <p id="interro-result" class="status" hidden></p>
-      <p id="interro-score" class="fine">You: 0 right. Machine: 0 right.</p>
-    </div>
-    <div class="play" id="play-beat" hidden>
-      <p class="fine">Reword the scam on the phone until the needle falls below the goal line, while it still asks for a call, a link, or a reply.</p>
-      <div class="beat-actions">
-        <slowly-break primary>Beat the machine</slowly-break>
-      </div>
-      <p id="beat-status" class="status">Edits so far: 0.</p>
-      <pre id="beat-slip" class="slip" hidden></pre>
-    </div>
 
-    <div class="paper-block">
-      <div class="paper-scroll" id="paper-scroll" tabindex="0" role="region" aria-label="Chart paper. Scroll and tap a spike.">
-        <canvas id="paper" width="1200" height="118"></canvas>
+      <!-- Mode-specific contextual strip -->
+      <div class="dock-row dock-context" id="play-read">
+        <div class="sample-chips" aria-label="Sample text messages">
+          <span class="chip-label">Samples:</span>
+          <button type="button" class="chip" data-example="prize">Prize draw</button>
+          <button type="button" class="chip" data-example="smishing">Parcel fee</button>
+          <button type="button" class="chip" data-example="legit">Dinner plans</button>
+        </div>
+        <p class="legend" aria-label="Pen channels">
+          <span><i class="swatch wording"></i>Wording</span>
+          <span><i class="swatch links"></i>Links &amp; nums</span>
+          <span><i class="swatch pairs"></i>Word pairs</span>
+        </p>
+        <p id="paper-desc" class="status-inline">Loading on-device model...</p>
       </div>
-      <p id="paper-desc" class="chart-caption">The paper keeps the record. Scroll back and tap a spike.</p>
-      <p id="spike-detail" class="spike-detail" hidden></p>
-    </div>
-  </section>
 
-  <div class="drawer" id="drawer" hidden>
-    <div class="drawer-bar">
-      <p>Notes</p>
-      <button type="button" class="key" id="close-drawer">Close</button>
-    </div>
-    <section class="cases" aria-labelledby="cases-heading">
-      <h2 id="cases-heading">Case files</h2>
-      <button type="button" class="case" data-example="smishing">Parcel fee. Modern smishing, written for this demo.</button>
-      <button type="button" class="case" data-example="prize">Prize draw. Real spam from the dataset.</button>
-      <button type="button" class="case" data-example="legit">Dinner plans. Ordinary message, written for this demo.</button>
+      <div class="dock-row dock-context" id="play-interro" hidden>
+        <p id="interro-status" class="status-inline">Message 1 of 10. Your call first.</p>
+        <div class="call-row">
+          <button type="button" class="btn-key" id="call-ham">Call legitimate</button>
+          <button type="button" class="btn-key" id="call-spam">Call spam</button>
+        </div>
+        <p id="interro-result" class="status-inline strong-note" hidden></p>
+        <p id="interro-score" class="mono-inline">You 0 · Machine 0</p>
+      </div>
+
+      <div class="dock-row dock-context" id="play-beat" hidden>
+        <p id="beat-status" class="status-inline">Disguise the scam with look-alikes and pull the filter out, or rewrite it on the phone.</p>
+        <div class="call-row">
+          <button type="button" class="btn-key" id="beat-disguise" hidden>Apply disguise (Filter OUT)</button>
+          <button type="button" class="btn-key" id="beat-test">Test rewrite</button>
+          <button type="button" class="btn-key btn-quiet" id="beat-reset">Reset scam</button>
+        </div>
+        <p id="beat-slip" class="slip-inline" hidden></p>
+      </div>
+
+      <!-- Accessible selected spike summary line -->
+      <p id="spike-detail" class="spike-bar" hidden></p>
     </section>
-    <section id="finding" class="finding" aria-labelledby="finding-heading">
-      <h2 id="finding-heading">Finding</h2>
-      <p id="verdict" class="verdict">Reading the first message.</p>
-      <p id="summary" class="summary"></p>
-      <dl class="readings">
-        <div><dt>Spam probability</dt><dd id="probability">--</dd></div>
-        <div><dt>Threshold</dt><dd id="threshold-read">50%</dd></div>
-        <div><dt>Tokens read</dt><dd id="tokens-read">--</dd></div>
-      </dl>
-      <h3>Words that moved the score</h3>
-      <ol id="term-list" class="term-list"></ol>
-      <h3>Pattern notes</h3>
-      <ul id="signals" class="notes"></ul>
-      <p class="fine">Pattern notes explain common tricks. They do not move the pens.</p>
-      <p id="norm-note" class="fine" hidden></p>
-    </section>
-    <section class="calibration" aria-labelledby="calibration-heading">
-      <h2 id="calibration-heading">Calibration record</h2>
-      <p>Held-out messages the model never saw in training: <span id="cal-test">1,115</span>. Source: metrics.json.</p>
-      <dl class="cal-grid">
-        <div><dt>Accuracy</dt><dd id="m-accuracy">--</dd></div>
-        <div><dt>Precision</dt><dd id="m-precision">--</dd></div>
-        <div><dt>Recall</dt><dd id="m-recall">--</dd></div>
-        <div><dt>F1 on spam</dt><dd id="m-f1">--</dd></div>
-      </dl>
-      <table class="cm">
-        <caption>Confusion matrix, held-out test set</caption>
-        <thead><tr><td></td><th scope="col">Called legitimate</th><th scope="col">Called spam</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Was legitimate</th><td id="cm-tn">--</td><td id="cm-fp">--</td></tr>
-          <tr><th scope="row">Was spam</th><td id="cm-fn">--</td><td id="cm-tp">--</td></tr>
-        </tbody>
-      </table>
-      <p id="metrics-note" class="fine"></p>
-    </section>
-    <section class="robust" aria-labelledby="robust-heading">
-      <h2 id="robust-heading">Evasion test</h2>
-      <p>The same 149 held-out spam messages, rewritten five ways. Source: robustness.json. <slowly-tag kind="recorded"></slowly-tag></p>
-      <div class="table-wrap">
-        <table class="cm" id="robust-table">
-          <caption>Spam recall before and after the input normaliser</caption>
-          <thead>
-            <tr><th scope="col">Rewrite</th><th scope="col">Recall before</th><th scope="col">Recall after</th><th scope="col">Ham false alarms after</th></tr>
-          </thead>
-          <tbody></tbody>
+  </main>
+
+  <!-- Notes, Case Files, Calibration & Evasion Record Drawer -->
+  <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div class="drawer-inner">
+      <div class="drawer-bar">
+        <h2 id="drawer-title">Notes, Calibration &amp; Evasion Record</h2>
+        <button type="button" class="btn-key" id="close-drawer">Close</button>
+      </div>
+
+      <section class="cases" aria-labelledby="cases-heading">
+        <h3 id="cases-heading">Case files</h3>
+        <button type="button" class="case" data-example="smishing">Parcel fee. Modern smishing, written for this demo.</button>
+        <button type="button" class="case" data-example="prize">Prize draw. Real spam from the 2012 dataset.</button>
+        <button type="button" class="case" data-example="legit">Dinner plans. Ordinary message, written for this demo.</button>
+      </section>
+
+      <section id="finding" class="finding" aria-labelledby="finding-heading">
+        <h3 id="finding-heading">Current finding <slowly-tag kind="live"></slowly-tag></h3>
+        <p id="verdict" class="verdict">Reading the first message.</p>
+        <p id="summary" class="summary"></p>
+        <dl class="readings">
+          <div><dt>Spam probability</dt><dd id="probability">--</dd></div>
+          <div><dt>Threshold</dt><dd id="threshold-read">50%</dd></div>
+          <div><dt>Filter cartridge</dt><dd id="filter-read">Slotted IN</dd></div>
+          <div><dt>Tokens read</dt><dd id="tokens-read">--</dd></div>
+        </dl>
+        <h4>Words that moved the score</h4>
+        <ol id="term-list" class="term-list"></ol>
+        <h4>Pattern notes</h4>
+        <ul id="signals" class="notes"></ul>
+        <p class="fine">Pattern notes explain common tricks. They do not move the pens.</p>
+        <p id="norm-note" class="fine" hidden></p>
+      </section>
+
+      <section class="calibration" aria-labelledby="calibration-heading">
+        <h3 id="calibration-heading">Calibration record <slowly-tag kind="recorded"></slowly-tag></h3>
+        <p>Held-out messages the model never saw in training: <span id="cal-test">1,115</span>. Source: metrics.json.</p>
+        <dl class="cal-grid">
+          <div><dt>Accuracy</dt><dd id="m-accuracy">--</dd></div>
+          <div><dt>Precision</dt><dd id="m-precision">--</dd></div>
+          <div><dt>Recall</dt><dd id="m-recall">--</dd></div>
+          <div><dt>F1 on spam</dt><dd id="m-f1">--</dd></div>
+        </dl>
+        <table class="cm">
+          <caption>Confusion matrix, held-out test set</caption>
+          <thead><tr><td></td><th scope="col">Called legitimate</th><th scope="col">Called spam</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Was legitimate</th><td id="cm-tn">--</td><td id="cm-fp">--</td></tr>
+            <tr><th scope="row">Was spam</th><td id="cm-fn">--</td><td id="cm-tp">--</td></tr>
+          </tbody>
         </table>
-      </div>
-      <p class="fine" id="robust-note"></p>
-    </section>
-    <section class="limits" aria-labelledby="limits-heading">
-      <h2 id="limits-heading">Limits of the test</h2>
-      <ol>
-        <li><strong>2012-era evidence.</strong> The model learned from the SMS Spam Collection, collected around 2011 and 2012. Modern smishing looks different, so the model can miss it.</li>
-        <li><strong>English only.</strong> Other languages will not be scored reliably.</li>
-        <li><strong>Not a guarantee.</strong> This is a demo, not a replacement for your carrier's spam filtering.</li>
-        <li><strong>When in doubt,</strong> go to the organisation's own site or app. In the US and UK you can forward spam texts to 7726.</li>
-        <li><strong>Leetspeak on ordinary messages</strong> raises false alarms from 3 to 25 of 966 held-out ham texts after the normaliser. Source: robustness.json.</li>
-      </ol>
-    </section>
-    <section class="method" aria-labelledby="method-heading">
-      <h2 id="method-heading">How the instrument works</h2>
-      <ol>
-        <li>Clean. Invisible characters, look-alike letters, spaced-out words and rewritten links are folded back before scoring.</li>
-        <li>Read. The message is split into words. Links, currency and long numbers become placeholder tokens, and neighbouring word pairs are added.</li>
-        <li>Weigh. Each word and pair is weighted by TF-IDF from training.</li>
-        <li>Decide. Logistic regression turns the weights into a spam probability. The threshold knob sets the cut.</li>
-        <li>Trace. After every word the three pens show the wording, links-and-numbers, and word-pair contributions on that prefix.</li>
-      </ol>
-      <p>Install this page as an app from the browser menu. On Android, a shared text opens here and stays on the device.</p>
-      <p>Model: <a href="model.json">model.json</a>. Metrics: <a href="metrics.json">metrics.json</a>. Evasion numbers: <a href="robustness.json">robustness.json</a>. Source: <a href="https://github.com/battlettt/smishield">github.com/battlettt/smishield</a>.</p>
-    </section>
-    <footer class="colophon">
-      <slowly-plate project="Smishield" mark="Exhibit D" proof="Recall 0.9463 on 1,115 held-out messages" source="https://github.com/battlettt/smishield" rev="2026-12-24"></slowly-plate>
-      <p>Dataset: T. A. Almeida, J. M. Gómez Hidalgo and A. Yamakami, SMS Spam Collection v.1, UCI Machine Learning Repository (CC BY 4.0).</p>
-    </footer>
+        <p id="metrics-note" class="fine"></p>
+      </section>
+
+      <section class="robust" aria-labelledby="robust-heading">
+        <h3 id="robust-heading">Evasion test <slowly-tag kind="recorded"></slowly-tag></h3>
+        <p>The same 149 held-out spam messages, rewritten five ways. Source: robustness.json.</p>
+        <div class="table-wrap">
+          <table class="cm" id="robust-table">
+            <caption>Spam recall before and after the input normaliser</caption>
+            <thead>
+              <tr><th scope="col">Rewrite</th><th scope="col">Recall before</th><th scope="col">Recall after</th><th scope="col">Ham false alarms after</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="fine" id="robust-note"></p>
+      </section>
+
+      <section class="limits" aria-labelledby="limits-heading">
+        <h3 id="limits-heading">Limits of the test</h3>
+        <ol>
+          <li><strong>2012-era evidence.</strong> The model learned from the SMS Spam Collection, collected around 2011 and 2012. Modern smishing looks different, so the model can miss it.</li>
+          <li><strong>English only.</strong> Other languages will not be scored reliably.</li>
+          <li><strong>Not a guarantee.</strong> This is a demo, not a replacement for your carrier's spam filtering.</li>
+          <li><strong>When in doubt,</strong> go to the organisation's own site or app. In the US and UK you can forward spam texts to 7726.</li>
+          <li><strong>Leetspeak on ordinary messages</strong> raises false alarms from 3 to 25 of 966 held-out ham texts after the normaliser. Source: robustness.json.</li>
+        </ol>
+      </section>
+
+      <section class="method" aria-labelledby="method-heading">
+        <h3 id="method-heading">How the instrument works</h3>
+        <ol>
+          <li>Clean. When the normaliser cartridge is slotted in, invisible characters, look-alike letters, spaced-out words and rewritten links are folded back before scoring.</li>
+          <li>Read. The message is split into words. Links, currency and long numbers become placeholder tokens, and neighbouring word pairs are added.</li>
+          <li>Weigh. Each word and pair is weighted by TF-IDF from training.</li>
+          <li>Decide. Logistic regression turns the weights into a spam probability. The threshold knob sets the cut.</li>
+          <li>Trace. After every word the three pens show the wording, links-and-numbers, and word-pair contributions on that prefix.</li>
+        </ol>
+        <p>Install this page as an app from the browser menu. On Android, a shared text opens here and stays on the device.</p>
+        <p>Model: <a href="model.json">model.json</a>. Metrics: <a href="metrics.json">metrics.json</a>. Evasion numbers: <a href="robustness.json">robustness.json</a>. Source: <a href="https://github.com/battlettt/smishield">github.com/battlettt/smishield</a>.</p>
+      </section>
+
+      <footer class="colophon">
+        <p>Dataset: T. A. Almeida, J. M. Gómez Hidalgo and A. Yamakami, SMS Spam Collection v.1, UCI Machine Learning Repository (CC BY 4.0).</p>
+      </footer>
+    </div>
   </div>
 
   <p id="announce" class="visually-hidden" aria-live="polite"></p>

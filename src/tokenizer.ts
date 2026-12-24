@@ -37,10 +37,11 @@ export function isShortenerDomain(domain: string): boolean {
 
 /** Lowercases and splits a message into word tokens, replacing URLs, currency
  *  symbols and long digit runs (phone numbers, short codes) with placeholder tokens. */
-export function tokenize(text: string): string[] {
+export function tokenize(text: string, normalize = true): string[] {
   const tokens: string[] = [];
+  const prepared = normalize ? normalizeInput(text) : text.toLowerCase();
   const re = new RegExp(TOKEN_SOURCE, "g");
-  for (const m of normalizeInput(text).matchAll(re)) {
+  for (const m of prepared.matchAll(re)) {
     const [, url, currency, word] = m;
     if (url !== undefined) {
       tokens.push(URL_TOKEN);
@@ -57,17 +58,18 @@ export function tokenize(text: string): string[] {
 }
 
 /** Unigrams followed by space-joined bigrams, matching sklearn's ngram_range=(1, 2). */
-export function analyze(text: string): string[] {
-  const toks = tokenize(text);
+export function analyze(text: string, normalize = true): string[] {
+  const toks = tokenize(text, normalize);
   const grams = [...toks];
   for (let i = 0; i + 1 < toks.length; i++) grams.push(`${toks[i]} ${toks[i + 1]}`);
   return grams;
 }
 
 /** Finds URLs in the raw message (used for explanations, not for scoring). */
-export function findUrls(text: string): { url: string; domain: string; shortened: boolean }[] {
+export function findUrls(text: string, normalize = true): { url: string; domain: string; shortened: boolean }[] {
+  const prepared = normalize ? normalizeInput(text) : text.toLowerCase();
   const re = new RegExp(URL_PATTERN, "g");
-  return [...normalizeInput(text).matchAll(re)].map((m) => {
+  return [...prepared.matchAll(re)].map((m) => {
     const domain = urlDomain(m[0]);
     return { url: m[0], domain, shortened: isShortenerDomain(domain) };
   });

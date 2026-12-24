@@ -1,4 +1,4 @@
-const CACHE = "smishield-instrument-v6";
+const CACHE = "smishield-instrument-v7";
 const FILES = [
   "./",
   "./index.html",
