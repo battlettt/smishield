@@ -95,6 +95,16 @@ See [apple/shortcuts/README.md](apple/shortcuts/README.md) for macOS Apple Short
 - Runs 100% offline on-device using the bundled `docs/model.json` (`Info.plist` omits `ILMessageFilterExtensionNetworkURL`, so iOS blocks network access from the extension).
 - Step-by-step Xcode target setup is documented in [apple/shortcuts/README.md](apple/shortcuts/README.md).
 
+## The instrument
+
+The GitHub Pages site is a portable polygraph. It scores words, not honesty. The first screen is the open case, with a message already going through. Three pens follow real model groups: wording, links and numbers, and word pairs. The paper keeps the record.
+
+Two loops sit under the machine. Interrogation asks you to call ten messages before the model does. Beat the machine asks you to reword a scam until the 2012 model lets it through.
+
+An input normaliser runs in TypeScript, Python and Swift before scoring. Before and after evasion numbers are in [docs/robustness.json](docs/robustness.json). How the page maps to the model is in [docs/instrument.md](docs/instrument.md).
+
+The page can be installed and used offline. On Android, a shared text opens in the page and stays on the device.
+
 ### 5. Browser demo
 
 ```sh
