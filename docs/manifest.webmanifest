@@ -1,0 +1,27 @@
+{
+  "name": "Smishield",
+  "short_name": "Smishield",
+  "description": "Score a text message on this device. Shared text stays here.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1914",
+  "theme_color": "#2a3324",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
