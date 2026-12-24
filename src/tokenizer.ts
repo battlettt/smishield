@@ -1,5 +1,6 @@
 // Tokenizer mirrored exactly from train.py. Any change here must be made there too
 // (and the model retrained); tests/parity.test.ts checks both agree on real messages.
+import { normalizeInput } from "./normalize";
 
 export const URL_TOKEN = "__url__";
 export const SHORT_URL_TOKEN = "__shorturl__";
@@ -39,7 +40,7 @@ export function isShortenerDomain(domain: string): boolean {
 export function tokenize(text: string): string[] {
   const tokens: string[] = [];
   const re = new RegExp(TOKEN_SOURCE, "g");
-  for (const m of text.toLowerCase().matchAll(re)) {
+  for (const m of normalizeInput(text).matchAll(re)) {
     const [, url, currency, word] = m;
     if (url !== undefined) {
       tokens.push(URL_TOKEN);
@@ -66,7 +67,7 @@ export function analyze(text: string): string[] {
 /** Finds URLs in the raw message (used for explanations, not for scoring). */
 export function findUrls(text: string): { url: string; domain: string; shortened: boolean }[] {
   const re = new RegExp(URL_PATTERN, "g");
-  return [...text.toLowerCase().matchAll(re)].map((m) => {
+  return [...normalizeInput(text).matchAll(re)].map((m) => {
     const domain = urlDomain(m[0]);
     return { url: m[0], domain, shortened: isShortenerDomain(domain) };
   });

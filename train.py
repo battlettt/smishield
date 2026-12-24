@@ -22,6 +22,7 @@ import io
 import json
 import re
 import sys
+import unicodedata
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -88,6 +89,76 @@ URL_PATTERN = (
 TOKEN_RE = re.compile("(" + URL_PATTERN + r")|([£$€])|([a-z0-9]+)")
 _DIGITS_RE = re.compile(r"^[0-9]+$")
 
+# Input normaliser, mirrored in src/normalize.ts and SmishieldClassifier.swift.
+_ZERO_WIDTH = re.compile(
+    "[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F"
+    "\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB]"
+)
+_LOOKALIKE = {
+    "\u0430": "a", "\u0410": "A",
+    "\u0435": "e", "\u0415": "E",
+    "\u043E": "o", "\u041E": "O",
+    "\u0440": "p", "\u0420": "P",
+    "\u0441": "c", "\u0421": "C",
+    "\u0445": "x", "\u0425": "X",
+    "\u0443": "y", "\u0423": "Y",
+    "\u0456": "i", "\u0406": "I",
+    "\u0455": "s", "\u0405": "S",
+    "\u0412": "B", "\u041D": "H", "\u041C": "M", "\u0422": "T", "\u041A": "K",
+    "\u03B1": "a", "\u03B5": "e", "\u03BF": "o", "\u03C1": "p", "\u03C5": "y",
+    "\u03BD": "v", "\u03BA": "k",
+}
+_LEET = {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"}
+_SPACED = re.compile(r"(?<![a-z0-9])(?:[a-z] ){2,}[a-z](?![a-z0-9])")
+
+
+def _fold_lookalikes(text: str) -> str:
+    out = []
+    for ch in text:
+        code = ord(ch)
+        if 0xFF01 <= code <= 0xFF5E:
+            out.append(chr(code - 0xFEE0))
+        else:
+            out.append(_LOOKALIKE.get(ch, ch))
+    return "".join(out)
+
+
+def _restore_links(text: str) -> str:
+    t = re.sub(r"hxxps://", "https://", text, flags=re.I)
+    t = re.sub(r"hxxp://", "http://", t, flags=re.I)
+    t = t.replace("[.]", ".").replace("(.)", ".").replace("{.}", ".")
+    t = re.sub(r"\[dot\]", ".", t, flags=re.I)
+    t = re.sub(r"\(dot\)", ".", t, flags=re.I)
+    return t
+
+
+def decode_leet_token(token: str) -> str:
+    return "".join(_LEET.get(ch, ch) for ch in token)
+
+
+def canonicalize_token(token: str, vocabulary: dict[str, int]) -> str:
+    if token in vocabulary or token.startswith("__"):
+        return token
+    letters = len(re.findall(r"[a-z]", token))
+    # Short SMS forms such as "4t" must not become "at".
+    if letters < 2 or len(token) < 4:
+        return token
+    decoded = decode_leet_token(token)
+    if decoded != token and decoded in vocabulary:
+        return decoded
+    return token
+
+
+def normalize_input(text: str) -> str:
+    """Shared input normaliser. Clean training messages are left unchanged."""
+    t = unicodedata.normalize("NFKC", text)
+    t = _ZERO_WIDTH.sub("", t)
+    t = _fold_lookalikes(t)
+    t = _restore_links(t)
+    t = t.lower()
+    t = _SPACED.sub(lambda m: m.group(0).replace(" ", ""), t)
+    return t
+
 
 def url_domain(url: str) -> str:
     d = re.sub(r"^https?://", "", url)
@@ -98,7 +169,7 @@ def url_domain(url: str) -> str:
 
 def tokenize(text: str) -> list[str]:
     tokens: list[str] = []
-    for m in TOKEN_RE.finditer(text.lower()):
+    for m in TOKEN_RE.finditer(normalize_input(text)):
         url, cur, word = m.group(1), m.group(2), m.group(3)
         if url is not None:
             tokens.append(URL_TOKEN)

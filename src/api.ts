@@ -21,6 +21,7 @@ import {
   type Signal,
   type SignalId,
 } from "./signals";
+import { normalizeInput, wasNormalized } from "./normalize";
 import {
   analyze,
   findUrls,
@@ -37,11 +38,13 @@ export {
   findUrls,
   formatConfidence,
   isShortenerDomain,
+  normalizeInput,
   senderSignal,
   sigmoid,
   tokenize,
   urlDomain,
   vectorize,
+  wasNormalized,
 };
 
 export type {

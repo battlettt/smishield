@@ -155,6 +155,22 @@ struct SmishieldParityTests {
         #expect(SmishieldClassifier.urlDomain("example.co.uk/test).") == "example.co.uk")
     }
 
+    @Test("Normaliser matches TypeScript and Python on evasion cases")
+    func normaliserMatchesSharedCases() throws {
+        #expect(SmishieldNormalizer.normalizeInput("fr\u{200B}ee prize") == "free prize")
+        #expect(SmishieldNormalizer.normalizeInput("fr\u{0435}\u{0435} prize") == "free prize")
+        #expect(SmishieldNormalizer.normalizeInput("c l a i m your prize") == "claim your prize")
+        #expect(SmishieldNormalizer.normalizeInput("see hxxp://bit[.]ly/x now") == "see http://bit.ly/x now")
+        #expect(SmishieldNormalizer.normalizeInput("you won a fr33 prize") == "you won a fr33 prize")
+        #expect(SmishieldNormalizer.normalizeInput("150p per msg") == "150p per msg")
+        #expect(SmishieldNormalizer.normalizeInput("see you 2nite") == "see you 2nite")
+        let classifier = try loadShippedClassifier()
+        #expect(classifier.tokenize("150p per msg") == ["150p", "per", "msg"])
+        let clean = try classifier.score("you won a free prize")
+        let leet = try classifier.score("you won a fr33 prize")
+        #expect(abs(clean.probability - leet.probability) < 1e-9)
+    }
+
     @Test("Vectorizes text to unit L2 norm and returns empty vector for OOV text")
     func vectorizerProducesUnitL2Norm() throws {
         let classifier = try loadShippedClassifier()

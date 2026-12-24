@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evidenceMarks, suspicionTrace, tokenSpans } from "../src/evidence";
 import { score } from "../src/model";
+import { normalizeInput } from "../src/normalize";
 import { explain } from "../src/signals";
 import { tokenize } from "../src/tokenizer";
 import { shippedModel } from "./helpers";
@@ -16,7 +17,7 @@ describe("tokenSpans", () => {
     for (const text of [SMISH, PRIZE, "Hey, dinner at 8? www.example.com £5"]) {
       const spans = tokenSpans(text);
       expect(spans.map((s) => s.token)).toEqual(tokenize(text));
-      const lower = text.toLowerCase();
+      const lower = normalizeInput(text);
       for (const s of spans) {
         if (!s.token.startsWith("__")) expect(lower.slice(s.start, s.end)).toBe(s.token);
       }

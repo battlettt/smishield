@@ -1,4 +1,5 @@
 import { score, type FeatureContribution, type Model, type Score } from "./model";
+import { normalizeInput } from "./normalize";
 import { CURRENCY_TOKEN, LONG_NUMBER_TOKEN, SHORT_URL_TOKEN, URL_TOKEN, findUrls } from "./tokenizer";
 
 export type SignalId =
@@ -106,7 +107,7 @@ export function senderSignal(sender: string): Signal | null {
 
 /** Pattern-based warning signs, independent of the statistical model. */
 export function detectSignals(text: string, sender = ""): Signal[] {
-  const lower = text.toLowerCase();
+  const lower = normalizeInput(text);
   const signals: Signal[] = [];
 
   const urls = findUrls(text);

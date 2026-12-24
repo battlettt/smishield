@@ -2,6 +2,7 @@
 // the trace re-scores prefixes of the message with the same model, and the marks
 // point at the exact characters behind the model's strongest features.
 import { score, type FeatureContribution, type Model } from "./model";
+import { normalizeInput } from "./normalize";
 import {
   CURRENCY_TOKEN,
   LONG_NUMBER_MIN_DIGITS,
@@ -21,11 +22,11 @@ export interface TokenSpan {
 }
 
 /** Same tokens as tokenize(), in the same order, with their character spans.
- *  Spans index into text.toLowerCase(), which is the string the model reads. */
+ *  Spans index into normalizeInput(text), which is the string the model reads. */
 export function tokenSpans(text: string): TokenSpan[] {
   const spans: TokenSpan[] = [];
   const re = new RegExp(TOKEN_SOURCE, "g");
-  for (const m of text.toLowerCase().matchAll(re)) {
+  for (const m of normalizeInput(text).matchAll(re)) {
     const [whole, url, currency, word] = m;
     const start = m.index ?? 0;
     const end = start + whole.length;
@@ -97,7 +98,7 @@ export interface TracePoint {
 /** The model's P(spam) as it reads the message token by token. The first point is the
  *  empty message (the model's prior); the last point is the score of the whole message. */
 export function suspicionTrace(model: Model, text: string, maxPoints = 160): TracePoint[] {
-  const lower = text.toLowerCase();
+  const lower = normalizeInput(text);
   const spans = tokenSpans(text);
   // Prefixes are cut at token ends, so a shortener's two tokens share one cut point.
   const cuts: number[] = [];

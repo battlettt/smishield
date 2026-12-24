@@ -1,4 +1,5 @@
-import { analyze } from "./tokenizer";
+import { canonicalizeToken } from "./normalize";
+import { tokenize } from "./tokenizer";
 
 /** Shape of docs/model.json as exported by train.py. */
 export interface ModelJson {
@@ -61,10 +62,19 @@ export function loadModel(json: unknown): Model {
   return { raw: m, index };
 }
 
-/** TF-IDF vectorisation identical to sklearn's TfidfVectorizer.transform for this config. */
+function gramsFor(model: Model, text: string): string[] {
+  const toks = tokenize(text).map((t) => canonicalizeToken(t, model.index));
+  const grams = [...toks];
+  for (let i = 0; i + 1 < toks.length; i++) grams.push(`${toks[i]} ${toks[i + 1]}`);
+  return grams;
+}
+
+/** TF-IDF vectorisation identical to sklearn's TfidfVectorizer.transform for this config
+ *  on clean text. Unknown leetspeak tokens are mapped onto vocabulary terms when the
+ *  decoded form is in the model. */
 export function vectorize(model: Model, text: string): SparseVector {
   const counts = new Map<number, number>();
-  for (const gram of analyze(text)) {
+  for (const gram of gramsFor(model, text)) {
     const i = model.index.get(gram);
     if (i !== undefined) counts.set(i, (counts.get(i) ?? 0) + 1);
   }

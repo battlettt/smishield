@@ -197,6 +197,120 @@ private enum RegexStore {
     }
 }
 
+// MARK: - Input normaliser (identical to train.py and src/normalize.ts)
+
+public enum SmishieldNormalizer {
+    private static let zeroWidth: CharacterSet = {
+        var set = CharacterSet()
+        let scalars: [UInt32] = [
+            0x00AD, 0x034F, 0x061C, 0x115F, 0x1160, 0x17B4, 0x17B5,
+            0xFEFF,
+        ]
+        for s in scalars { if let u = UnicodeScalar(s) { set.insert(u) } }
+        for s in 0x180B...0x180F { if let u = UnicodeScalar(s) { set.insert(u) } }
+        for s in 0x200B...0x200F { if let u = UnicodeScalar(s) { set.insert(u) } }
+        for s in 0x202A...0x202E { if let u = UnicodeScalar(s) { set.insert(u) } }
+        for s in 0x2060...0x206F { if let u = UnicodeScalar(s) { set.insert(u) } }
+        for s in 0xFFF9...0xFFFB { if let u = UnicodeScalar(s) { set.insert(u) } }
+        return set
+    }()
+
+    private static let lookalike: [Character: Character] = [
+        "\u{0430}": "a", "\u{0410}": "A",
+        "\u{0435}": "e", "\u{0415}": "E",
+        "\u{043E}": "o", "\u{041E}": "O",
+        "\u{0440}": "p", "\u{0420}": "P",
+        "\u{0441}": "c", "\u{0421}": "C",
+        "\u{0445}": "x", "\u{0425}": "X",
+        "\u{0443}": "y", "\u{0423}": "Y",
+        "\u{0456}": "i", "\u{0406}": "I",
+        "\u{0455}": "s", "\u{0405}": "S",
+        "\u{0412}": "B", "\u{041D}": "H", "\u{041C}": "M", "\u{0422}": "T", "\u{041A}": "K",
+        "\u{03B1}": "a", "\u{03B5}": "e", "\u{03BF}": "o", "\u{03C1}": "p", "\u{03C5}": "y",
+        "\u{03BD}": "v", "\u{03BA}": "k",
+    ]
+
+    private static let leet: [Character: Character] = [
+        "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s",
+    ]
+
+    private static let spacedRegex = try! NSRegularExpression(
+        pattern: "(?<![a-z0-9])(?:[a-z] ){2,}[a-z](?![a-z0-9])"
+    )
+
+    public static func normalizeInput(_ text: String) -> String {
+        var t = text.precomposedStringWithCompatibilityMapping // NFKC
+        t = String(t.unicodeScalars.filter { !zeroWidth.contains($0) })
+        t = foldLookalikes(t)
+        t = restoreLinks(t)
+        t = t.lowercased()
+        t = collapseSpacedLetters(t)
+        return t
+    }
+
+    public static func decodeLeetToken(_ token: String) -> String {
+        String(token.map { leet[$0] ?? $0 })
+    }
+
+    public static func canonicalizeToken(_ token: String, vocabulary: [String: Int]) -> String {
+        if vocabulary[token] != nil || token.hasPrefix("__") { return token }
+        let letters = token.filter { $0 >= "a" && $0 <= "z" }.count
+        // Short SMS forms such as "4t" must not become "at".
+        if letters < 2 || token.count < 4 { return token }
+        let decoded = decodeLeetToken(token)
+        if decoded != token && vocabulary[decoded] != nil { return decoded }
+        return token
+    }
+
+    private static func foldLookalikes(_ text: String) -> String {
+        var out = ""
+        out.reserveCapacity(text.count)
+        for ch in text {
+            if let scalar = ch.unicodeScalars.first, ch.unicodeScalars.count == 1 {
+                let v = scalar.value
+                if v >= 0xFF01 && v <= 0xFF5E, let folded = UnicodeScalar(v - 0xFEE0) {
+                    out.append(Character(folded))
+                    continue
+                }
+            }
+            out.append(lookalike[ch] ?? ch)
+        }
+        return out
+    }
+
+    private static func restoreLinks(_ text: String) -> String {
+        var t = text
+        t = t.replacingOccurrences(of: "hxxps://", with: "https://", options: .caseInsensitive)
+        t = t.replacingOccurrences(of: "hxxp://", with: "http://", options: .caseInsensitive)
+        t = t.replacingOccurrences(of: "[.]", with: ".")
+        t = t.replacingOccurrences(of: "(.)", with: ".")
+        t = t.replacingOccurrences(of: "{.}", with: ".")
+        t = t.replacingOccurrences(of: "[dot]", with: ".", options: .caseInsensitive)
+        t = t.replacingOccurrences(of: "(dot)", with: ".", options: .caseInsensitive)
+        return t
+    }
+
+    private static func collapseSpacedLetters(_ text: String) -> String {
+        let ns = text as NSString
+        let full = NSRange(location: 0, length: ns.length)
+        let matches = spacedRegex.matches(in: text, options: [], range: full)
+        if matches.isEmpty { return text }
+        var result = ""
+        var last = 0
+        for m in matches {
+            if m.range.location > last {
+                result += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            }
+            result += ns.substring(with: m.range).replacingOccurrences(of: " ", with: "")
+            last = m.range.location + m.range.length
+        }
+        if last < ns.length {
+            result += ns.substring(from: last)
+        }
+        return result
+    }
+}
+
 // MARK: - Classifier
 
 public final class SmishieldClassifier: Sendable {
@@ -258,7 +372,7 @@ public final class SmishieldClassifier: Sendable {
     }
 
     public func tokenize(_ text: String) -> [String] {
-        let lowered = model.tokenizer.lowercase ? text.lowercased() : text
+        let lowered = SmishieldNormalizer.normalizeInput(text)
         let ns = lowered as NSString
         let fullRange = NSRange(location: 0, length: ns.length)
         let matches = RegexStore.tokenRegex.matches(in: lowered, options: [], range: fullRange)
@@ -314,8 +428,20 @@ public final class SmishieldClassifier: Sendable {
         return grams
     }
 
+    private func scoringGrams(_ text: String) -> [String] {
+        let toks = tokenize(text).map { SmishieldNormalizer.canonicalizeToken($0, vocabulary: vocabIndex) }
+        let maxN = model.tokenizer.ngramRange.count >= 2 ? model.tokenizer.ngramRange[1] : 1
+        guard maxN >= 2, toks.count >= 2 else { return toks }
+        var grams = toks
+        grams.reserveCapacity(toks.count * 2 - 1)
+        for i in 0..<(toks.count - 1) {
+            grams.append("\(toks[i]) \(toks[i + 1])")
+        }
+        return grams
+    }
+
     public func findUrls(_ text: String) -> [SmishieldUrlMatch] {
-        let lowered = text.lowercased()
+        let lowered = SmishieldNormalizer.normalizeInput(text)
         let ns = lowered as NSString
         let fullRange = NSRange(location: 0, length: ns.length)
         return RegexStore.urlRegex.matches(in: lowered, options: [], range: fullRange).map { match in
@@ -329,7 +455,7 @@ public final class SmishieldClassifier: Sendable {
 
     public func vectorize(_ text: String) -> [Int: Double] {
         var counts: [Int: Int] = [:]
-        for gram in analyze(text) {
+        for gram in scoringGrams(text) {
             if let idx = vocabIndex[gram] {
                 counts[idx, default: 0] += 1
             }
@@ -460,7 +586,7 @@ public final class SmishieldClassifier: Sendable {
     }
 
     public func detectSignals(_ text: String, sender: String = "") -> [SmishieldSignal] {
-        let lower = text.lowercased()
+        let lower = SmishieldNormalizer.normalizeInput(text)
         var signals: [SmishieldSignal] = []
 
         let urls = findUrls(text)
